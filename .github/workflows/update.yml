@@ -1,0 +1,57 @@
+name: Check OpenHW updates
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: bash scripts/install-tools.sh
+      - name: Find latest upstream release and test
+        id: candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone https://github.com/openhwfoundation/cv32e40x.git upstream
+          git -C upstream fetch --tags origin
+          # Track upstream stable release tags, not every commit on master.
+          TAG=$(git -C upstream tag --list | awk '/^(cv32e40x_v)?[0-9]+\.[0-9]+\.[0-9]+$/ { version=$0; sub(/^cv32e40x_v/, "", version); print version, $0 }' | sort -Vk1,1 | tail -n 1 | awk '{print $2}')
+          if [[ -z "$TAG" ]]; then
+            echo 'No matching semantic-version release tags found; no update performed.'
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          SHA=$(git -C upstream rev-list -n 1 "$TAG")
+          CURRENT=$(git -C upstream rev-parse "$(cat upstream.ref)^{commit}")
+          if [[ "$CURRENT" == "$SHA" ]]; then
+            echo 'Already up to date.'
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          printf '%s\n' "$SHA" > upstream.ref
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo 'changed=true' >> "$GITHUB_OUTPUT"
+      - name: Build new candidate and run Icarus smoke test
+        if: steps.candidate.outputs.changed == 'true'
+        run: bash scripts/build.sh
+      - name: Open update pull request after successful test
+        if: steps.candidate.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v8
+        with:
+          branch: automation/update-cv32e40x
+          delete-branch: true
+          commit-message: 'Update CV32E40X Icarus release candidate'
+          title: 'Update CV32E40X for Icarus (${{ steps.candidate.outputs.tag }})'
+          body: |
+            Candidate upstream release: ${{ steps.candidate.outputs.tag }}
+            sv2v conversion, Icarus elaboration and 5+7 smoke test passed.
+            Review upstream changes and XIF compatibility before merging.
+          add-paths: |
+            upstream.ref
+            rtl/cv32e40x_icarus_smoke.v

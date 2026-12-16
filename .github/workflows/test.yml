@@ -1,0 +1,18 @@
+name: Icarus smoke test
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: bash scripts/install-tools.sh
+      - name: Rebuild and test pinned CV32E40X
+        run: bash scripts/build.sh
+      - name: Check committed generated Verilog is reproducible
+        run: git diff --exit-code -- rtl/cv32e40x_icarus_smoke.v
