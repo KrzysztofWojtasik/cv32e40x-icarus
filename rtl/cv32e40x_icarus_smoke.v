@@ -201,7 +201,7 @@ module cv32e40x_debug_triggers (
 	input wire [1:0] priv_lvl_ex_i;
 	input wire [1:0] lsu_atomic_ex_i;
 	input wire [1:0] priv_lvl_wb_i;
-	input wire [200:0] ctrl_fsm_i;
+	input wire [201:0] ctrl_fsm_i;
 	output wire [31:0] trigger_match_if_o;
 	output wire [31:0] trigger_match_ex_o;
 	output wire etrigger_wb_o;
@@ -211,8 +211,14 @@ module cv32e40x_debug_triggers (
 	localparam cv32e40x_pkg_EXC_CAUSE_INSTR_BUS_FAULT = 11'h018;
 	localparam cv32e40x_pkg_EXC_CAUSE_INSTR_FAULT = 11'h001;
 	localparam cv32e40x_pkg_EXC_CAUSE_LOAD_FAULT = 11'h005;
+	localparam cv32e40x_pkg_EXC_CAUSE_LOAD_MISALIGNED = 11'h004;
 	localparam cv32e40x_pkg_EXC_CAUSE_STORE_FAULT = 11'h007;
-	localparam [31:0] ETRIGGER_TDATA2_MASK = 16779438;
+	localparam cv32e40x_pkg_EXC_CAUSE_STORE_MISALIGNED = 11'h006;
+	function automatic [31:0] sv2v_cast_32;
+		input reg [31:0] inp;
+		sv2v_cast_32 = inp;
+	endfunction
+	localparam [31:0] ETRIGGER_TDATA2_MASK = (16779438 | (sv2v_cast_32(A_EXT != 2'd0) << cv32e40x_pkg_EXC_CAUSE_LOAD_MISALIGNED)) | (sv2v_cast_32(A_EXT != 2'd0) << cv32e40x_pkg_EXC_CAUSE_STORE_MISALIGNED);
 	reg [31:0] tselect_n;
 	reg [31:0] tdata2_n;
 	reg [31:0] tinfo_n;
@@ -322,9 +328,9 @@ module cv32e40x_debug_triggers (
 						else
 							tdata1_n[idx] = {5'h1f, {27 {1'b0}}};
 					end
-					if (ctrl_fsm_i[110]) begin
+					if (ctrl_fsm_i[111]) begin
 						if (tdata1_rdata[idx][cv32e40x_pkg_TDATA1_TTYPE_HIGH:cv32e40x_pkg_TDATA1_TTYPE_LOW] == 4'h6) begin
-							if (ctrl_fsm_i[111 + idx]) begin
+							if (ctrl_fsm_i[112 + idx]) begin
 								tdata1_n[idx][cv32e40x_pkg_MCONTROL_6_HIT1] = 1'b0;
 								tdata1_n[idx][cv32e40x_pkg_MCONTROL_6_HIT0] = 1'b1;
 								tdata1_we_hit[idx] = 1'b1;
@@ -375,7 +381,7 @@ module cv32e40x_debug_triggers (
 				localparam idx = _gv_idx_2;
 				assign if_addr_match[idx] = (tdata1_rdata[idx][cv32e40x_pkg_MCONTROL2_6_MATCH_HIGH:cv32e40x_pkg_MCONTROL2_6_MATCH_LOW] == 4'h0 ? pc_if_i == tdata2_rdata[idx] : (tdata1_rdata[idx][cv32e40x_pkg_MCONTROL2_6_MATCH_HIGH:cv32e40x_pkg_MCONTROL2_6_MATCH_LOW] == 4'h2 ? pc_if_i >= tdata2_rdata[idx] : pc_if_i < tdata2_rdata[idx]));
 				assign priv_lvl_match_en_if[idx] = (tdata1_rdata[idx][cv32e40x_pkg_MCONTROL2_6_M] && (priv_lvl_if_i == 2'b11)) || (tdata1_rdata[idx][cv32e40x_pkg_MCONTROL2_6_U] && (priv_lvl_if_i == 2'b00));
-				assign trigger_match_if[idx] = ((((((tdata1_rdata[idx][cv32e40x_pkg_TDATA1_TTYPE_HIGH:cv32e40x_pkg_TDATA1_TTYPE_LOW] == 4'h2) || (tdata1_rdata[idx][cv32e40x_pkg_TDATA1_TTYPE_HIGH:cv32e40x_pkg_TDATA1_TTYPE_LOW] == 4'h6)) && tdata1_rdata[idx][cv32e40x_pkg_MCONTROL2_6_EXECUTE]) && priv_lvl_match_en_if[idx]) && !ctrl_fsm_i[147]) && !ptr_in_if_i) && if_addr_match[idx];
+				assign trigger_match_if[idx] = ((((((tdata1_rdata[idx][cv32e40x_pkg_TDATA1_TTYPE_HIGH:cv32e40x_pkg_TDATA1_TTYPE_LOW] == 4'h2) || (tdata1_rdata[idx][cv32e40x_pkg_TDATA1_TTYPE_HIGH:cv32e40x_pkg_TDATA1_TTYPE_LOW] == 4'h6)) && tdata1_rdata[idx][cv32e40x_pkg_MCONTROL2_6_EXECUTE]) && priv_lvl_match_en_if[idx]) && !ctrl_fsm_i[148]) && !ptr_in_if_i) && if_addr_match[idx];
 				always @(*) begin
 					if (_sv2v_0)
 						;
@@ -391,7 +397,7 @@ module cv32e40x_debug_triggers (
 				assign lsu_addr_match[idx] = (tdata1_rdata[idx][cv32e40x_pkg_MCONTROL2_6_MATCH_HIGH:cv32e40x_pkg_MCONTROL2_6_MATCH_LOW] == 4'h0 ? (lsu_addr_ex_i[31:2] == tdata2_rdata[idx][31:2]) && |lsu_byte_addr_match[idx] : (tdata1_rdata[idx][cv32e40x_pkg_MCONTROL2_6_MATCH_HIGH:cv32e40x_pkg_MCONTROL2_6_MATCH_LOW] == 4'h2 ? lsu_addr_high >= tdata2_rdata[idx] : lsu_addr_low < tdata2_rdata[idx]));
 				assign priv_lvl_match_en_ex[idx] = (tdata1_rdata[idx][cv32e40x_pkg_MCONTROL2_6_M] && (priv_lvl_ex_i == 2'b11)) || (tdata1_rdata[idx][cv32e40x_pkg_MCONTROL2_6_U] && (priv_lvl_ex_i == 2'b00));
 				assign lsu_addr_match_en[idx] = lsu_valid_ex_i && ((tdata1_rdata[idx][cv32e40x_pkg_MCONTROL2_6_LOAD] && (!lsu_we_ex_i || (lsu_atomic_ex_i == 2'b11))) || (tdata1_rdata[idx][cv32e40x_pkg_MCONTROL2_6_STORE] && lsu_we_ex_i));
-				assign trigger_match_ex[idx] = (((((tdata1_rdata[idx][cv32e40x_pkg_TDATA1_TTYPE_HIGH:cv32e40x_pkg_TDATA1_TTYPE_LOW] == 4'h2) || (tdata1_rdata[idx][cv32e40x_pkg_TDATA1_TTYPE_HIGH:cv32e40x_pkg_TDATA1_TTYPE_LOW] == 4'h6)) && priv_lvl_match_en_ex[idx]) && lsu_addr_match_en[idx]) && lsu_addr_match[idx]) && !ctrl_fsm_i[147];
+				assign trigger_match_ex[idx] = (((((tdata1_rdata[idx][cv32e40x_pkg_TDATA1_TTYPE_HIGH:cv32e40x_pkg_TDATA1_TTYPE_LOW] == 4'h2) || (tdata1_rdata[idx][cv32e40x_pkg_TDATA1_TTYPE_HIGH:cv32e40x_pkg_TDATA1_TTYPE_LOW] == 4'h6)) && priv_lvl_match_en_ex[idx]) && lsu_addr_match_en[idx]) && lsu_addr_match[idx]) && !ctrl_fsm_i[148];
 				always @(*) begin
 					if (_sv2v_0)
 						;
@@ -403,7 +409,7 @@ module cv32e40x_debug_triggers (
 					end
 				end
 				assign priv_lvl_match_en_wb[idx] = (tdata1_rdata[idx][cv32e40x_pkg_ETRIGGER_M] && (priv_lvl_wb_i == 2'b11)) || (tdata1_rdata[idx][cv32e40x_pkg_ETRIGGER_U] && (priv_lvl_wb_i == 2'b00));
-				assign etrigger_wb[idx] = (((tdata1_rdata[idx][cv32e40x_pkg_TDATA1_TTYPE_HIGH:cv32e40x_pkg_TDATA1_TTYPE_LOW] == 4'h5) && priv_lvl_match_en_wb[idx]) && |exception_match[idx]) && !ctrl_fsm_i[147];
+				assign etrigger_wb[idx] = (((tdata1_rdata[idx][cv32e40x_pkg_TDATA1_TTYPE_HIGH:cv32e40x_pkg_TDATA1_TTYPE_LOW] == 4'h5) && priv_lvl_match_en_wb[idx]) && |exception_match[idx]) && !ctrl_fsm_i[148];
 				cv32e40x_csr #(
 					.WIDTH(32),
 					.RESETVALUE(cv32e40x_pkg_TDATA1_RST_VAL)
@@ -624,7 +630,7 @@ module cv32e40x_cs_registers (
 	input wire [352:0] id_ex_pipe_i;
 	output wire csr_illegal_o;
 	input wire [247:0] ex_wb_pipe_i;
-	input wire [200:0] ctrl_fsm_i;
+	input wire [201:0] ctrl_fsm_i;
 	output reg csr_counter_read_o;
 	output reg csr_mnxti_read_o;
 	output reg [27:0] csr_hz_o;
@@ -933,7 +939,7 @@ module cv32e40x_cs_registers (
 			12'h7b0:
 				if (DEBUG) begin
 					csr_rdata_int = dcsr_rdata;
-					illegal_csr_read = !ctrl_fsm_i[147];
+					illegal_csr_read = !ctrl_fsm_i[148];
 				end
 				else begin
 					csr_rdata_int = 1'sb0;
@@ -942,7 +948,7 @@ module cv32e40x_cs_registers (
 			12'h7b1:
 				if (DEBUG) begin
 					csr_rdata_int = dpc_rdata;
-					illegal_csr_read = !ctrl_fsm_i[147];
+					illegal_csr_read = !ctrl_fsm_i[148];
 				end
 				else begin
 					csr_rdata_int = 1'sb0;
@@ -951,7 +957,7 @@ module cv32e40x_cs_registers (
 			12'h7b2:
 				if (DEBUG) begin
 					csr_rdata_int = dscratch0_rdata;
-					illegal_csr_read = !ctrl_fsm_i[147];
+					illegal_csr_read = !ctrl_fsm_i[148];
 				end
 				else begin
 					csr_rdata_int = 1'sb0;
@@ -960,7 +966,7 @@ module cv32e40x_cs_registers (
 			12'h7b3:
 				if (DEBUG) begin
 					csr_rdata_int = dscratch1_rdata;
-					illegal_csr_read = !ctrl_fsm_i[147];
+					illegal_csr_read = !ctrl_fsm_i[148];
 				end
 				else begin
 					csr_rdata_int = 1'sb0;
@@ -1268,10 +1274,10 @@ module cv32e40x_cs_registers (
 					end
 				12'h7a0: tselect_we = 1'b1;
 				12'h7a1:
-					if (ctrl_fsm_i[147])
+					if (ctrl_fsm_i[148])
 						tdata1_we = 1'b1;
 				12'h7a2:
-					if (ctrl_fsm_i[147])
+					if (ctrl_fsm_i[148])
 						tdata2_we = 1'b1;
 				12'h7a4: tinfo_we = 1'b1;
 				12'h7b0: dcsr_we = 1'b1;
@@ -1315,10 +1321,10 @@ module cv32e40x_cs_registers (
 		(* full_case, parallel_case *)
 		case (1'b1)
 			ctrl_fsm_i[38]:
-				if (ctrl_fsm_i[143]) begin
-					dcsr_n = sv2v_cast_32({sv2v_cast_4(dcsr_rdata[31-:4]), 12'h000, dcsr_rdata[15], 2'h0, dcsr_rdata[12], dcsr_rdata[11], dcsr_rdata[10], 1'd0, ctrl_fsm_i[146-:3], 1'd0, dcsr_rdata[4], 1'd0, dcsr_rdata[2], priv_lvl_rdata});
+				if (ctrl_fsm_i[144]) begin
+					dcsr_n = sv2v_cast_32({sv2v_cast_4(dcsr_rdata[31-:4]), 12'h000, dcsr_rdata[15], 2'h0, dcsr_rdata[12], dcsr_rdata[11], dcsr_rdata[10], 1'd0, ctrl_fsm_i[147-:3], 1'd0, dcsr_rdata[4], 1'd0, dcsr_rdata[2], priv_lvl_rdata});
 					dcsr_we = 1'b1;
-					dpc_n = ctrl_fsm_i[104-:32];
+					dpc_n = ctrl_fsm_i[105-:32];
 					dpc_we = 1'b1;
 					priv_lvl_n = 2'b11;
 					priv_lvl_we = 1'b1;
@@ -1331,18 +1337,18 @@ module cv32e40x_cs_registers (
 					mstatus_n[7] = mstatus_rdata[3];
 					mstatus_n[12-:2] = priv_lvl_rdata;
 					mstatus_we = 1'b1;
-					mepc_n = ctrl_fsm_i[104-:32];
+					mepc_n = ctrl_fsm_i[105-:32];
 					mepc_we = 1'b1;
-					mcause_n[31] = ctrl_fsm_i[72];
-					mcause_n[10-:11] = ctrl_fsm_i[51-:11];
+					mcause_n[31] = ctrl_fsm_i[73];
+					mcause_n[10-:11] = ctrl_fsm_i[52-:11];
 					mcause_we = 1'b1;
 					if (CLIC) begin
 						mcause_n[23-:8] = mintstatus_rdata[31-:8];
-						mcause_n[30] = ctrl_fsm_i[71];
+						mcause_n[30] = ctrl_fsm_i[72];
 						mcause_n[29-:2] = mstatus_n[12-:2];
 						mcause_n[27] = mstatus_n[7];
-						if (ctrl_fsm_i[72]) begin
-							mintstatus_n[31-:8] = ctrl_fsm_i[160-:8];
+						if (ctrl_fsm_i[73]) begin
+							mintstatus_n[31-:8] = ctrl_fsm_i[161-:8];
 							mintstatus_we = 1'b1;
 						end
 						else if (priv_lvl_rdata != priv_lvl_n) begin
@@ -1353,7 +1359,7 @@ module cv32e40x_cs_registers (
 					else
 						mcause_n[23-:8] = 1'sb0;
 				end
-			ctrl_fsm_i[40]: begin
+			ctrl_fsm_i[41], ctrl_fsm_i[40]: begin
 				priv_lvl_n = sv2v_cast_2(mstatus_rdata[12-:2]);
 				priv_lvl_we = 1'b1;
 				mstatus_n = mstatus_rdata;
@@ -1724,7 +1730,7 @@ module cv32e40x_cs_registers (
 	wire all_counters_disabled;
 	wire debug_stopcount;
 	assign all_counters_disabled = &(mcountinhibit_n | ~MCOUNTINHIBIT_MASK);
-	assign debug_stopcount = dcsr_rdata[10] && ctrl_fsm_i[147];
+	assign debug_stopcount = dcsr_rdata[10] && ctrl_fsm_i[148];
 	genvar _gv_hpm_idx_1;
 	generate
 		for (_gv_hpm_idx_1 = 0; _gv_hpm_idx_1 < 16; _gv_hpm_idx_1 = _gv_hpm_idx_1 + 1) begin : genblk5
@@ -2198,7 +2204,7 @@ module cv32e40x_i_decoder (
 	parameter [0:0] CLIC = 1;
 	input wire [31:0] instr_rdata_i;
 	input wire tbljmp_i;
-	input wire [200:0] ctrl_fsm_i;
+	input wire [201:0] ctrl_fsm_i;
 	localparam cv32e40x_pkg_ALU_OP_WIDTH = 6;
 	localparam cv32e40x_pkg_CSR_OP_WIDTH = 2;
 	localparam cv32e40x_pkg_DIV_OP_WIDTH = 2;
@@ -2397,17 +2403,17 @@ module cv32e40x_i_decoder (
 							12'h000: decoder_ctrl_o[5] = 1'b1;
 							12'h001: decoder_ctrl_o[6] = 1'b1;
 							12'h302:
-								if (ctrl_fsm_i[147])
+								if (ctrl_fsm_i[148])
 									decoder_ctrl_o = cv32e40x_pkg_DECODER_CTRL_ILLEGAL_INSN;
 								else
 									decoder_ctrl_o[2] = 1'b1;
 							12'h7b2:
-								if (ctrl_fsm_i[147])
+								if (ctrl_fsm_i[148])
 									decoder_ctrl_o[7] = 1'b1;
 								else
 									decoder_ctrl_o = cv32e40x_pkg_DECODER_CTRL_ILLEGAL_INSN;
-							12'h105: decoder_ctrl_o[1] = (ctrl_fsm_i[109] ? 1'b0 : 1'b1);
-							12'h8c0: decoder_ctrl_o[0] = (ctrl_fsm_i[109] ? 1'b0 : 1'b1);
+							12'h105: decoder_ctrl_o[1] = (ctrl_fsm_i[110] ? 1'b0 : 1'b1);
+							12'h8c0: decoder_ctrl_o[0] = (ctrl_fsm_i[110] ? 1'b0 : 1'b1);
 							default: decoder_ctrl_o = cv32e40x_pkg_DECODER_CTRL_ILLEGAL_INSN;
 						endcase
 					end
@@ -3018,7 +3024,7 @@ module cv32e40x_decoder (
 	output wire imm_a_mux_sel_o;
 	output wire [1:0] imm_b_mux_sel_o;
 	output wire [1:0] bch_jmp_mux_sel_o;
-	input wire [200:0] ctrl_fsm_i;
+	input wire [201:0] ctrl_fsm_i;
 	input wire tbljmp_first_i;
 	wire rf_we;
 	wire lsu_en;
@@ -3451,8 +3457,7 @@ module cv32e40x_sequencer (
 	reg seq_last_fsm;
 	wire instr_is_pointer;
 	reg ready_fsm;
-	wire dmove_legal_dest_s2a;
-	wire dmove_legal_dest_a2s;
+	wire dmove_legal_dest;
 	wire pushpop_legal_rlist;
 	assign instr = instr_i[34-:32];
 	assign rlist = instr[7:4];
@@ -3476,8 +3481,7 @@ module cv32e40x_sequencer (
 			seq_state_q <= 4'd0;
 		end
 	assign pushpop_legal_rlist = (RV32 == 1'd0 ? rlist > 4'h3 : (rlist < 4'h7) && (rlist > 4'h3));
-	assign dmove_legal_dest_s2a = (RV32 == 1'd0 ? 1'b1 : (instr[9:7] < 3'h2) && (instr[4:2] < 3'h2));
-	assign dmove_legal_dest_a2s = (RV32 == 1'd0 ? instr[9:7] != instr[4:2] : ((instr[9:7] != instr[4:2]) && (instr[9:7] < 3'h2)) && (instr[4:2] < 3'h2));
+	assign dmove_legal_dest = (RV32 == 1'd0 ? instr[9:7] != instr[4:2] : ((instr[9:7] != instr[4:2]) && (instr[9:7] < 3'h2)) && (instr[4:2] < 3'h2));
 	always @(*) begin
 		if (_sv2v_0)
 			;
@@ -3499,14 +3503,12 @@ module cv32e40x_sequencer (
 								seq_instr = 4'd7;
 							end
 						3'b011:
-							if (instr[6:5] == 2'b11) begin
-								if (dmove_legal_dest_s2a) begin
+							if (dmove_legal_dest) begin
+								if (instr[6:5] == 2'b11) begin
 									seq_instr = 4'd5;
 									seq_move_s2a = 1'b1;
 								end
-							end
-							else if (instr[6:5] == 2'b01) begin
-								if (dmove_legal_dest_a2s) begin
+								else if (instr[6:5] == 2'b01) begin
 									seq_instr = 4'd6;
 									seq_move_a2s = 1'b1;
 								end
@@ -3775,7 +3777,7 @@ module cv32e40x_alignment_buffer (
 	parameter [31:0] ALBUF_CNT_WIDTH = $clog2(ALBUF_DEPTH);
 	input wire clk;
 	input wire rst_n;
-	input wire [200:0] ctrl_fsm_i;
+	input wire [201:0] ctrl_fsm_i;
 	input wire [2:0] priv_lvl_ctrl_i;
 	input wire [31:0] branch_addr_i;
 	output wire prefetch_busy_o;
@@ -3832,10 +3834,10 @@ module cv32e40x_alignment_buffer (
 		input reg signed [ALBUF_CNT_WIDTH - 1:0] inp;
 		sv2v_cast_0C419_signed = inp;
 	endfunction
-	assign fetch_valid_o = ((ctrl_fsm_i[199] && (outstanding_cnt_q < 2)) && !(ptr_fetch_accepted_q && !ctrl_fsm_i[198])) && ((((instr_cnt_q - pop_q) == 'd0) || (((instr_cnt_q - pop_q) == 'd1) && (outstanding_cnt_q == sv2v_cast_0C419_signed(0)))) || ctrl_fsm_i[198]);
+	assign fetch_valid_o = ((ctrl_fsm_i[200] && (outstanding_cnt_q < 2)) && !(ptr_fetch_accepted_q && !ctrl_fsm_i[199])) && ((((instr_cnt_q - pop_q) == 'd0) || (((instr_cnt_q - pop_q) == 'd1) && (outstanding_cnt_q == sv2v_cast_0C419_signed(0)))) || ctrl_fsm_i[199]);
 	assign prefetch_busy_o = (outstanding_cnt_q != sv2v_cast_0C419_signed(0)) || fetch_valid_o;
 	assign one_txn_pend_n = outstanding_cnt_n == sv2v_cast_0C419_signed(1);
-	assign fetch_branch_o = ctrl_fsm_i[198];
+	assign fetch_branch_o = ctrl_fsm_i[199];
 	assign fetch_branch_addr_o = {branch_addr_i[31:1], 1'b0};
 	reg [(ALBUF_DEPTH * 35) - 1:0] resp_q;
 	reg [ALBUF_DEPTH - 1:0] valid_n;
@@ -4009,7 +4011,7 @@ module cv32e40x_alignment_buffer (
 		aligned_n = aligned_q;
 		complete_n = complete_q;
 		n_incoming_ins = 2'd0;
-		if (ctrl_fsm_i[198]) begin
+		if (ctrl_fsm_i[199]) begin
 			aligned_n = !branch_addr_i[1];
 			complete_n = branch_addr_i[1];
 		end
@@ -4056,7 +4058,7 @@ module cv32e40x_alignment_buffer (
 		if (_sv2v_0)
 			;
 		n_flush_n = n_flush_q;
-		if (ctrl_fsm_i[198])
+		if (ctrl_fsm_i[199])
 			n_flush_n = n_flush_branch;
 		else if (resp_valid_i && (n_flush_q > 0))
 			n_flush_n = n_flush_q - 2'b01;
@@ -4097,13 +4099,13 @@ module cv32e40x_alignment_buffer (
 				if ((instr_valid_o && instr_ready_i) || resp_valid_gated)
 					valid_q <= valid_n;
 			end
-			if (ctrl_fsm_i[198]) begin
+			if (ctrl_fsm_i[199]) begin
 				addr_q <= branch_addr_i;
 				wptr <= 'd0;
 				rptr <= 'd0;
-				is_clic_ptr_q <= ctrl_fsm_i[197] && (ctrl_fsm_i[195-:4] == 4'b1101);
-				is_mret_ptr_q <= ctrl_fsm_i[197] && (ctrl_fsm_i[195-:4] == 4'b0001);
-				is_tbljmp_ptr_q <= ctrl_fsm_i[196];
+				is_clic_ptr_q <= ctrl_fsm_i[198] && (ctrl_fsm_i[196-:4] == 4'b1101);
+				is_mret_ptr_q <= ctrl_fsm_i[198] && (ctrl_fsm_i[196-:4] == 4'b0001);
+				is_tbljmp_ptr_q <= ctrl_fsm_i[197];
 			end
 			else begin
 				if (resp_valid_gated)
@@ -4118,7 +4120,7 @@ module cv32e40x_alignment_buffer (
 			end
 			if ((fetch_valid_o && fetch_ready_i) && fetch_ptr_access_i)
 				ptr_fetch_accepted_q <= 1'b1;
-			else if (ctrl_fsm_i[198])
+			else if (ctrl_fsm_i[199])
 				ptr_fetch_accepted_q <= 1'b0;
 			pop_q <= instr_valid_o && instr_ready_i;
 			aligned_q <= aligned_n;
@@ -4132,7 +4134,7 @@ module cv32e40x_alignment_buffer (
 	assign instr_is_clic_ptr_o = is_clic_ptr_q;
 	assign instr_is_mret_ptr_o = is_mret_ptr_q;
 	assign instr_is_tbljmp_ptr_o = is_tbljmp_ptr_q;
-	assign fetch_ptr_access_o = ctrl_fsm_i[198] && (ctrl_fsm_i[197] || ctrl_fsm_i[196]);
+	assign fetch_ptr_access_o = ctrl_fsm_i[199] && (ctrl_fsm_i[198] || ctrl_fsm_i[197]);
 	assign fetch_priv_lvl_o = (priv_lvl_ctrl_i[2] ? priv_lvl_ctrl_i[1-:2] : instr_priv_lvl_q);
 	always @(posedge clk or negedge rst_n)
 		if (!rst_n)
@@ -4170,7 +4172,7 @@ module cv32e40x_prefetch_unit (
 	parameter [31:0] ALBUF_CNT_WIDTH = $clog2(ALBUF_DEPTH);
 	input wire clk;
 	input wire rst_n;
-	input wire [200:0] ctrl_fsm_i;
+	input wire [201:0] ctrl_fsm_i;
 	input wire [2:0] priv_lvl_ctrl_i;
 	input wire [31:0] branch_addr_i;
 	input wire prefetch_ready_i;
@@ -4602,7 +4604,7 @@ module cv32e40x_ex_stage (
 	input wire csr_mnxti_read_i;
 	input wire [27:0] csr_hz_i;
 	output reg [247:0] ex_wb_pipe_o;
-	input wire [200:0] ctrl_fsm_i;
+	input wire [201:0] ctrl_fsm_i;
 	output reg [31:0] rf_wdata_o;
 	output wire branch_decision_o;
 	output wire [31:0] branch_target_o;
@@ -5741,15 +5743,15 @@ module cv32e40x_sleep_unit (
 	output wire fetch_enable_o;
 	input wire if_busy_i;
 	input wire lsu_busy_i;
-	input wire [200:0] ctrl_fsm_i;
+	input wire [201:0] ctrl_fsm_i;
 	reg fetch_enable_q;
 	wire fetch_enable_d;
 	reg core_busy_q;
 	wire core_busy_d;
 	wire clock_en;
 	assign fetch_enable_d = (fetch_enable_i ? 1'b1 : fetch_enable_q);
-	assign core_busy_d = (if_busy_i || ctrl_fsm_i[200]) || lsu_busy_i;
-	assign clock_en = fetch_enable_q && (ctrl_fsm_i[105] || core_busy_q);
+	assign core_busy_d = (if_busy_i || ctrl_fsm_i[201]) || lsu_busy_i;
+	assign clock_en = fetch_enable_q && (ctrl_fsm_i[106] || core_busy_q);
 	assign core_sleep_o = fetch_enable_q && !clock_en;
 	always @(posedge clk_ungated_i or negedge rst_n)
 		if (rst_n == 1'b0) begin
@@ -6675,7 +6677,7 @@ module icarus_top;
 			wire [247:0] ex_wb_pipe;
 			wire [190:0] if_id_pipe;
 			wire [17:0] ctrl_byp;
-			wire [200:0] ctrl_fsm;
+			wire [201:0] ctrl_fsm;
 			wire debug_req_gated;
 			wire rf_we_wb;
 			wire [4:0] rf_waddr_wb;
@@ -6829,17 +6831,17 @@ module icarus_top;
 			assign m_c_obi_data_if.resp_payload[1] = data_err_i;
 			assign m_c_obi_data_if.resp_payload[2] = 1'b0;
 			assign m_c_obi_data_if.resp_payload[0] = data_exokay_i;
-			assign debug_havereset_o = ctrl_fsm[108];
-			assign debug_halted_o = ctrl_fsm[106];
-			assign debug_running_o = ctrl_fsm[107];
+			assign debug_havereset_o = ctrl_fsm[109];
+			assign debug_halted_o = ctrl_fsm[107];
+			assign debug_running_o = ctrl_fsm[108];
 			assign debug_pc_valid_o = ctrl_fsm[36];
 			assign debug_pc_o = ex_wb_pipe[125-:32];
-			assign irq_ack = ctrl_fsm[171];
-			assign irq_id = ctrl_fsm[170-:10];
-			assign irq_level = ctrl_fsm[160-:8];
-			assign irq_priv = ctrl_fsm[152-:2];
-			assign irq_shv = ctrl_fsm[150];
-			assign dbg_ack = ctrl_fsm[149];
+			assign irq_ack = ctrl_fsm[172];
+			assign irq_id = ctrl_fsm[171-:10];
+			assign irq_level = ctrl_fsm[161-:8];
+			assign irq_priv = ctrl_fsm[153-:2];
+			assign irq_shv = ctrl_fsm[151];
+			assign dbg_ack = ctrl_fsm[150];
 			assign debug_req_gated = (DEBUG ? debug_req_i : 1'b0);
 			cv32e40x_sleep_unit #(.LIB(LIB)) sleep_unit_i(
 				.clk_ungated_i(clk_i),
@@ -6898,7 +6900,7 @@ module icarus_top;
 				wire [24:0] mtvec_addr_i;
 				wire [5:0] jvt_mode_i;
 				wire [24:0] mtvt_addr_i;
-				wire [200:0] ctrl_fsm_i;
+				wire [201:0] ctrl_fsm_i;
 				wire [31:0] trigger_match_i;
 				localparam cv32e40x_pkg_INSTR_DATA_WIDTH = 32;
 				reg [190:0] if_id_pipe_o;
@@ -6961,26 +6963,26 @@ module icarus_top;
 						;
 					branch_addr_n = {boot_addr_i[31:2], 2'b00};
 					(* full_case, parallel_case *)
-					case (ctrl_fsm_i[195-:4])
+					case (ctrl_fsm_i[196-:4])
 						4'b0000: branch_addr_n = {boot_addr_i[31:2], 2'b00};
 						4'b0100: branch_addr_n = jump_target_id_i;
 						4'b0101: branch_addr_n = branch_target_ex_i;
-						4'b0001: branch_addr_n = {mepc_i[31:2], mepc_i[1] & !ctrl_fsm_i[197], mepc_i[0]};
+						4'b0001: branch_addr_n = {mepc_i[31:2], mepc_i[1] & !ctrl_fsm_i[198], mepc_i[0]};
 						4'b0010: branch_addr_n = dpc_i;
-						4'b0110: branch_addr_n = ctrl_fsm_i[104-:32];
+						4'b0110: branch_addr_n = ctrl_fsm_i[105-:32];
 						4'b1000: branch_addr_n = {mtvec_addr_i, 7'h00};
-						4'b1001: branch_addr_n = {mtvec_addr_i, ctrl_fsm_i[191-:5], 2'b00};
+						4'b1001: branch_addr_n = {mtvec_addr_i, ctrl_fsm_i[192-:5], 2'b00};
 						4'b1010: branch_addr_n = {dm_halt_addr_i[31:2], 2'b00};
 						4'b1011: branch_addr_n = {dm_exception_addr_i[31:2], 2'b00};
-						4'b1100: branch_addr_n = {mtvec_addr_i, ctrl_fsm_i[176-:5], 2'b00};
-						4'b1101: branch_addr_n = {mtvt_addr_i, ctrl_fsm_i[181:177], 2'b00};
+						4'b1100: branch_addr_n = {mtvec_addr_i, ctrl_fsm_i[177-:5], 2'b00};
+						4'b1101: branch_addr_n = {mtvt_addr_i, ctrl_fsm_i[182:178], 2'b00};
 						4'b1110: branch_addr_n = if_id_pipe_o[34-:32];
 						4'b1111: branch_addr_n = jump_target_id_i;
 						default:
 							;
 					endcase
 				end
-				assign csr_mtvec_init_o = (ctrl_fsm_i[195-:4] == 4'b0000) & ctrl_fsm_i[198];
+				assign csr_mtvec_init_o = (ctrl_fsm_i[196-:4] == 4'b0000) & ctrl_fsm_i[199];
 				cv32e40x_prefetch_unit #(
 					.CLIC(CLIC),
 					.ALBUF_DEPTH(ALBUF_DEPTH),
@@ -7009,7 +7011,7 @@ module icarus_top;
 					.outstnd_cnt_q_o(prefetch_outstnd_cnt_q)
 				);
 				assign core_trans[37-:32] = prefetch_trans_addr;
-				assign core_trans[0] = ctrl_fsm_i[148];
+				assign core_trans[0] = ctrl_fsm_i[149];
 				assign core_trans[1] = 1'b0;
 				assign core_trans[3:2] = prefetch_priv_lvl;
 				assign core_trans[5-:2] = 2'b00;
@@ -7297,7 +7299,7 @@ module icarus_top;
 				reg [352:0] id_ex_pipe_o;
 				wire [247:0] ex_wb_pipe_i;
 				wire [17:0] ctrl_byp_i;
-				wire [200:0] ctrl_fsm_i;
+				wire [201:0] ctrl_fsm_i;
 				wire [31:0] mcause_i;
 				localparam cv32e40x_pkg_JVT_ADDR_WIDTH = 26;
 				wire [25:0] jvt_addr_i;
@@ -7898,7 +7900,7 @@ module icarus_top;
 				localparam [31:0] DM_REGION_END = _param_6DDBC_DM_REGION_END;
 				wire clk;
 				wire rst_n;
-				wire [200:0] ctrl_fsm_i;
+				wire [201:0] ctrl_fsm_i;
 				localparam cv32e40x_pkg_ALU_OP_WIDTH = 6;
 				localparam cv32e40x_pkg_CSR_OP_WIDTH = 2;
 				localparam cv32e40x_pkg_DIV_OP_WIDTH = 2;
@@ -8011,7 +8013,7 @@ module icarus_top;
 					trans[44-:2] = id_ex_pipe_i[171-:2];
 					trans[34-:32] = id_ex_pipe_i[279-:32];
 					trans[2-:2] = priv_lvl_lsu_i;
-					trans[0] = ctrl_fsm_i[147];
+					trans[0] = ctrl_fsm_i[148];
 					trans[42-:6] = id_ex_pipe_i[168-:6];
 					trans[35] = id_ex_pipe_i[169];
 				end
@@ -8457,7 +8459,7 @@ module icarus_top;
 				localparam cv32e40x_pkg_INSTR_DATA_WIDTH = 32;
 				localparam cv32e40x_pkg_REGFILE_ADDR_WIDTH = 5;
 				wire [247:0] ex_wb_pipe_i;
-				wire [200:0] ctrl_fsm_i;
+				wire [201:0] ctrl_fsm_i;
 				wire [31:0] lsu_rdata_i;
 				wire [1:0] lsu_mpu_status_i;
 				wire [31:0] lsu_wpt_match_i;
@@ -8709,7 +8711,7 @@ module icarus_top;
 				wire wb_ready_i;
 				wire wb_valid_i;
 				wire [17:0] ctrl_byp_o;
-				wire [200:0] ctrl_fsm_o;
+				wire [201:0] ctrl_fsm_o;
 				wire fencei_flush_req_o;
 				wire fencei_flush_ack_i;
 				wire xif_csr_error_i;
@@ -8773,7 +8775,7 @@ module icarus_top;
 					wire [31:0] mintstatus_i;
 					wire etrigger_wb_i;
 					wire debug_req_i;
-					reg [200:0] ctrl_fsm_o;
+					reg [201:0] ctrl_fsm_o;
 					wire csr_wr_in_wb_flush_i;
 					wire if_valid_i;
 					wire id_ready_i;
@@ -8862,15 +8864,15 @@ module icarus_top;
 					assign sequence_interruptible = !sequence_in_progress_wb;
 					assign id_stage_haltable = !(sequence_in_progress_id || clic_ptr_in_progress_id);
 					assign fencei_ongoing = fencei_flush_req_o || fencei_req_and_ack_q;
-					wire [5:1] sv2v_tmp_0452E;
-					assign sv2v_tmp_0452E = ((mtvec_mode_i == 2'b00) || ((mtvec_mode_i == 2'b11) && !irq_clic_shv_i) ? 5'h00 : exc_cause[4:0]);
-					always @(*) ctrl_fsm_o[191-:5] = sv2v_tmp_0452E;
-					wire [10:1] sv2v_tmp_0F0C8;
-					assign sv2v_tmp_0F0C8 = exc_cause[9:0];
-					always @(*) ctrl_fsm_o[186-:10] = sv2v_tmp_0F0C8;
-					wire [5:1] sv2v_tmp_84A89;
-					assign sv2v_tmp_84A89 = (mtvec_mode_i == 2'b01 ? 5'h0f : 5'h00);
-					always @(*) ctrl_fsm_o[176-:5] = sv2v_tmp_84A89;
+					wire [5:1] sv2v_tmp_C75DD;
+					assign sv2v_tmp_C75DD = ((mtvec_mode_i == 2'b00) || ((mtvec_mode_i == 2'b11) && !irq_clic_shv_i) ? 5'h00 : exc_cause[4:0]);
+					always @(*) ctrl_fsm_o[192-:5] = sv2v_tmp_C75DD;
+					wire [10:1] sv2v_tmp_5CA09;
+					assign sv2v_tmp_5CA09 = exc_cause[9:0];
+					always @(*) ctrl_fsm_o[187-:10] = sv2v_tmp_5CA09;
+					wire [5:1] sv2v_tmp_44B88;
+					assign sv2v_tmp_44B88 = (mtvec_mode_i == 2'b01 ? 5'h0f : 5'h00);
+					always @(*) ctrl_fsm_o[177-:5] = sv2v_tmp_44B88;
 					assign sys_mret_id = (sys_en_id_i && sys_mret_id_i) && if_id_pipe_i[190];
 					assign jmp_id = (alu_en_id_i && alu_jmp_id_i) && if_id_pipe_i[190];
 					assign jump_in_id = (((jmp_id && !if_id_pipe_i[151]) && !ctrl_byp_i[12]) || ((jmp_id && if_id_pipe_i[151]) && !ctrl_byp_i[10])) || (sys_mret_id && !ctrl_byp_i[10]);
@@ -8889,8 +8891,10 @@ module icarus_top;
 					localparam cv32e40x_pkg_EXC_CAUSE_INSTR_BUS_FAULT = 11'h018;
 					localparam cv32e40x_pkg_EXC_CAUSE_INSTR_FAULT = 11'h001;
 					localparam cv32e40x_pkg_EXC_CAUSE_LOAD_FAULT = 11'h005;
+					localparam cv32e40x_pkg_EXC_CAUSE_LOAD_MISALIGNED = 11'h004;
 					localparam cv32e40x_pkg_EXC_CAUSE_STORE_FAULT = 11'h007;
-					assign exception_cause_wb = (ex_wb_pipe_i[60-:2] != 2'h0 ? cv32e40x_pkg_EXC_CAUSE_INSTR_FAULT : (ex_wb_pipe_i[61] ? cv32e40x_pkg_EXC_CAUSE_INSTR_BUS_FAULT : (ex_wb_pipe_i[52] ? cv32e40x_pkg_EXC_CAUSE_ILLEGAL_INSN : (ex_wb_pipe_i[49] && ex_wb_pipe_i[46] ? cv32e40x_pkg_EXC_CAUSE_ECALL_MMODE : ((((ex_wb_pipe_i[49] && ex_wb_pipe_i[47]) && (ex_wb_pipe_i[51-:2] == 2'b11)) && !dcsr_i[15]) && !debug_mode_q ? cv32e40x_pkg_EXC_CAUSE_BREAKPOINT : (mpu_status_wb_i == 2'h2 ? cv32e40x_pkg_EXC_CAUSE_STORE_FAULT : (mpu_status_wb_i == 2'h1 ? cv32e40x_pkg_EXC_CAUSE_LOAD_FAULT : (align_status_wb_i == 2'h2 ? cv32e40x_pkg_EXC_CAUSE_STORE_FAULT : cv32e40x_pkg_EXC_CAUSE_LOAD_FAULT))))))));
+					localparam cv32e40x_pkg_EXC_CAUSE_STORE_MISALIGNED = 11'h006;
+					assign exception_cause_wb = (ex_wb_pipe_i[60-:2] != 2'h0 ? cv32e40x_pkg_EXC_CAUSE_INSTR_FAULT : (ex_wb_pipe_i[61] ? cv32e40x_pkg_EXC_CAUSE_INSTR_BUS_FAULT : (ex_wb_pipe_i[52] ? cv32e40x_pkg_EXC_CAUSE_ILLEGAL_INSN : (ex_wb_pipe_i[49] && ex_wb_pipe_i[46] ? cv32e40x_pkg_EXC_CAUSE_ECALL_MMODE : ((((ex_wb_pipe_i[49] && ex_wb_pipe_i[47]) && (ex_wb_pipe_i[51-:2] == 2'b11)) && !dcsr_i[15]) && !debug_mode_q ? cv32e40x_pkg_EXC_CAUSE_BREAKPOINT : (mpu_status_wb_i == 2'h2 ? cv32e40x_pkg_EXC_CAUSE_STORE_FAULT : (mpu_status_wb_i == 2'h1 ? cv32e40x_pkg_EXC_CAUSE_LOAD_FAULT : (align_status_wb_i == 2'h2 ? cv32e40x_pkg_EXC_CAUSE_STORE_MISALIGNED : cv32e40x_pkg_EXC_CAUSE_LOAD_MISALIGNED))))))));
 					wire [11:1] sv2v_tmp_B0AE2;
 					assign sv2v_tmp_B0AE2 = exception_cause_wb;
 					always @(*) ctrl_fsm_o[10-:11] = sv2v_tmp_B0AE2;
@@ -8899,7 +8903,7 @@ module icarus_top;
 					assign wfe_in_wb = (ex_wb_pipe_i[49] && ex_wb_pipe_i[41]) && ex_wb_pipe_i[53];
 					assign fencei_in_wb = (ex_wb_pipe_i[49] && ex_wb_pipe_i[44]) && ex_wb_pipe_i[53];
 					assign fence_in_wb = (ex_wb_pipe_i[49] && ex_wb_pipe_i[45]) && ex_wb_pipe_i[53];
-					assign mret_in_wb = ((ex_wb_pipe_i[49] && ex_wb_pipe_i[43]) && ex_wb_pipe_i[53]) && ex_wb_pipe_i[3];
+					assign mret_in_wb = ((ex_wb_pipe_i[49] && ex_wb_pipe_i[43]) && ex_wb_pipe_i[53]) && last_op_wb_i;
 					assign mret_ptr_in_wb = ex_wb_pipe_i[56] && ex_wb_pipe_i[53];
 					assign dret_in_wb = (ex_wb_pipe_i[49] && ex_wb_pipe_i[48]) && ex_wb_pipe_i[53];
 					assign ebreak_in_wb = (ex_wb_pipe_i[49] && ex_wb_pipe_i[47]) && ex_wb_pipe_i[53];
@@ -8914,7 +8918,7 @@ module icarus_top;
 					assign sv2v_tmp_DCC4E = nmi_pending_q;
 					always @(*) ctrl_fsm_o[37] = sv2v_tmp_DCC4E;
 					assign single_step_allowed = 1'b1;
-					assign non_shv_irq_ack = ctrl_fsm_o[171] && !irq_clic_shv_i;
+					assign non_shv_irq_ack = ctrl_fsm_o[172] && !irq_clic_shv_i;
 					assign pending_single_step = (!debug_mode_q && dcsr_i[2]) && (((wb_valid_i && (last_op_wb_i || abort_op_wb_i)) || non_shv_irq_ack) || (pending_nmi && nmi_allowed));
 					if (CLIC) begin : gen_clic_pointer_flag
 						assign clic_ptr_in_pipeline = (clic_ptr_in_ex || clic_ptr_in_wb) || clic_ptr_in_progress_id;
@@ -8930,9 +8934,9 @@ module icarus_top;
 					localparam cv32e40x_pkg_DBG_CAUSE_NONE = 3'h0;
 					localparam cv32e40x_pkg_DBG_CAUSE_TRIGGER = 3'h2;
 					assign sync_debug_cause = (trigger_match_in_wb ? cv32e40x_pkg_DBG_CAUSE_TRIGGER : (((ebreak_in_wb && dcsr_i[15]) && (ex_wb_pipe_i[51-:2] == 2'b11)) && !debug_mode_q ? cv32e40x_pkg_DBG_CAUSE_EBREAK : (ebreak_in_wb && debug_mode_q ? cv32e40x_pkg_DBG_CAUSE_EBREAK : cv32e40x_pkg_DBG_CAUSE_NONE)));
-					wire [3:1] sv2v_tmp_C8D94;
-					assign sv2v_tmp_C8D94 = debug_cause_q;
-					always @(*) ctrl_fsm_o[146-:3] = sv2v_tmp_C8D94;
+					wire [3:1] sv2v_tmp_2F955;
+					assign sv2v_tmp_2F955 = debug_cause_q;
+					always @(*) ctrl_fsm_o[147-:3] = sv2v_tmp_2F955;
 					assign pending_interrupt = irq_req_ctrl_i;
 					assign interrupt_allowed = (((((((lsu_interruptible_i && debug_interruptible) && !fencei_ongoing) && !xif_in_wb) && !clic_ptr_in_pipeline) && sequence_interruptible) && !interrupt_blanking_q) && !csr_flush_ack_q) && (ctrl_fsm_cs != 2'd2);
 					assign nmi_allowed = (((((((lsu_interruptible_i && debug_interruptible) && !fencei_ongoing) && !xif_in_wb) && !clic_ptr_in_pipeline) && sequence_interruptible) && !(woke_to_debug_q || woke_to_interrupt_q)) && !csr_flush_ack_q) && (ctrl_fsm_cs != 2'd2);
@@ -8953,9 +8957,9 @@ module icarus_top;
 					wire [1:1] sv2v_tmp_A42B4;
 					assign sv2v_tmp_A42B4 = wb_counter_event_gated && ex_wb_pipe_i[207];
 					always @(*) ctrl_fsm_o[32] = sv2v_tmp_A42B4;
-					wire [1:1] sv2v_tmp_4C8DD;
-					assign sv2v_tmp_4C8DD = ctrl_fsm_o[171];
-					always @(*) ctrl_fsm_o[31] = sv2v_tmp_4C8DD;
+					wire [1:1] sv2v_tmp_03C8E;
+					assign sv2v_tmp_03C8E = ctrl_fsm_o[172];
+					always @(*) ctrl_fsm_o[31] = sv2v_tmp_03C8E;
 					wire [1:1] sv2v_tmp_DE6E3;
 					assign sv2v_tmp_DE6E3 = (icarus_top.core_i.m_c_obi_data_if.s_req[0] && icarus_top.core_i.m_c_obi_data_if.s_gnt[0]) && !icarus_top.core_i.m_c_obi_data_if.req_payload[42];
 					always @(*) ctrl_fsm_o[30] = sv2v_tmp_DE6E3;
@@ -8986,13 +8990,13 @@ module icarus_top;
 					always @(*) begin
 						if (_sv2v_0)
 							;
-						ctrl_fsm_o[104-:32] = ex_wb_pipe_i[125-:32];
+						ctrl_fsm_o[105-:32] = ex_wb_pipe_i[125-:32];
 						(* full_case, parallel_case *)
 						case (pipe_pc_mux_ctrl)
-							2'd3: ctrl_fsm_o[104-:32] = ex_wb_pipe_i[125-:32];
-							2'd2: ctrl_fsm_o[104-:32] = id_ex_pipe_i[114-:32];
-							2'd1: ctrl_fsm_o[104-:32] = if_id_pipe_i[149-:32];
-							2'd0: ctrl_fsm_o[104-:32] = pc_if_i;
+							2'd3: ctrl_fsm_o[105-:32] = ex_wb_pipe_i[125-:32];
+							2'd2: ctrl_fsm_o[105-:32] = id_ex_pipe_i[114-:32];
+							2'd1: ctrl_fsm_o[105-:32] = if_id_pipe_i[149-:32];
+							2'd0: ctrl_fsm_o[105-:32] = pc_if_i;
 							default:
 								;
 						endcase
@@ -9005,16 +9009,16 @@ module icarus_top;
 						if (_sv2v_0)
 							;
 						ctrl_fsm_ns = ctrl_fsm_cs;
+						ctrl_fsm_o[201] = 1'b1;
 						ctrl_fsm_o[200] = 1'b1;
-						ctrl_fsm_o[199] = 1'b1;
-						ctrl_fsm_o[195-:4] = 4'b0000;
-						ctrl_fsm_o[198] = 1'b0;
-						ctrl_fsm_o[171] = 1'b0;
-						ctrl_fsm_o[170-:10] = 1'sb0;
-						ctrl_fsm_o[152-:2] = 1'sb0;
-						ctrl_fsm_o[150] = 1'sb0;
-						ctrl_fsm_o[160-:8] = 8'h00;
-						ctrl_fsm_o[149] = 1'b0;
+						ctrl_fsm_o[196-:4] = 4'b0000;
+						ctrl_fsm_o[199] = 1'b0;
+						ctrl_fsm_o[172] = 1'b0;
+						ctrl_fsm_o[171-:10] = 1'sb0;
+						ctrl_fsm_o[153-:2] = 1'sb0;
+						ctrl_fsm_o[151] = 1'sb0;
+						ctrl_fsm_o[161-:8] = 8'h00;
+						ctrl_fsm_o[150] = 1'b0;
 						ctrl_fsm_o[21] = single_step_halt_if_q;
 						ctrl_fsm_o[20] = (((((ctrl_byp_i[12] || ctrl_byp_i[11]) || ctrl_byp_i[10]) || ctrl_byp_i[8]) || ctrl_byp_i[7]) || ((((pending_interrupt || pending_nmi) || pending_nmi_early) && debug_interruptible) && id_stage_haltable)) || ((pending_async_debug || pending_sync_debug) && id_stage_haltable);
 						ctrl_fsm_o[19] = ((((ctrl_byp_i[5] || ctrl_byp_i[2]) || ctrl_byp_i[1]) || ctrl_byp_i[6]) || ctrl_byp_i[0]) || ctrl_byp_i[9];
@@ -9024,42 +9028,43 @@ module icarus_top;
 						ctrl_fsm_o[15] = 1'b0;
 						ctrl_fsm_o[14] = 1'b0;
 						ctrl_fsm_o[13] = 1'b0;
+						ctrl_fsm_o[41] = 1'b0;
 						ctrl_fsm_o[40] = 1'b0;
 						ctrl_fsm_o[39] = 1'b0;
 						ctrl_fsm_o[38] = 1'b0;
-						ctrl_fsm_o[72-:32] = 32'h00000000;
+						ctrl_fsm_o[73-:32] = 32'h00000000;
 						pipe_pc_mux_ctrl = 2'd3;
 						exc_cause = 11'b00000000000;
 						debug_cause_n = cv32e40x_pkg_DBG_CAUSE_NONE;
 						debug_mode_n = debug_mode_q;
-						ctrl_fsm_o[143] = 1'b0;
-						ctrl_fsm_o[142-:32] = 1'sb0;
-						ctrl_fsm_o[110] = 1'b0;
+						ctrl_fsm_o[144] = 1'b0;
+						ctrl_fsm_o[143-:32] = 1'sb0;
+						ctrl_fsm_o[111] = 1'b0;
 						single_step_halt_if_n = single_step_halt_if_q;
 						branch_taken_n = branch_taken_q;
 						fence_req_set = 1'b0;
 						fence_req_clr = 1'b1;
+						ctrl_fsm_o[198] = 1'b0;
 						ctrl_fsm_o[197] = 1'b0;
-						ctrl_fsm_o[196] = 1'b0;
 						csr_flush_ack_n = 1'b0;
 						clic_ptr_in_progress_id_set = 1'b0;
 						clic_ptr_in_progress_id_clear = 1'b0;
 						(* full_case, parallel_case *)
 						case (ctrl_fsm_cs)
 							2'd0: begin
-								ctrl_fsm_o[199] = 1'b0;
+								ctrl_fsm_o[200] = 1'b0;
 								if (fetch_enable_i) begin
 									if (debug_req_i) begin
-										ctrl_fsm_o[199] = 1'b0;
-										ctrl_fsm_o[195-:4] = 4'b0000;
-										ctrl_fsm_o[198] = 1'b1;
+										ctrl_fsm_o[200] = 1'b0;
+										ctrl_fsm_o[196-:4] = 4'b0000;
+										ctrl_fsm_o[199] = 1'b1;
 										ctrl_fsm_ns = 2'd3;
 										debug_cause_n = cv32e40x_pkg_DBG_CAUSE_HALTREQ;
 									end
 									else begin
+										ctrl_fsm_o[200] = 1'b1;
+										ctrl_fsm_o[196-:4] = 4'b0000;
 										ctrl_fsm_o[199] = 1'b1;
-										ctrl_fsm_o[195-:4] = 4'b0000;
-										ctrl_fsm_o[198] = 1'b1;
 										ctrl_fsm_ns = 2'd1;
 									end
 								end
@@ -9070,14 +9075,14 @@ module icarus_top;
 									ctrl_fsm_o[15] = 1'b1;
 									ctrl_fsm_o[14] = 1'b1;
 									ctrl_fsm_o[13] = 1'b1;
-									ctrl_fsm_o[198] = 1'b1;
-									ctrl_fsm_o[195-:4] = 4'b1100;
+									ctrl_fsm_o[199] = 1'b1;
+									ctrl_fsm_o[196-:4] = 4'b1100;
 									ctrl_fsm_o[38] = 1'b1;
-									ctrl_fsm_o[72] = 1'b1;
-									ctrl_fsm_o[51-:11] = (nmi_is_store_q ? cv32e40x_pkg_INT_CAUSE_LSU_STORE_FAULT : cv32e40x_pkg_INT_CAUSE_LSU_LOAD_FAULT);
-									ctrl_fsm_o[71] = 1'b0;
+									ctrl_fsm_o[73] = 1'b1;
+									ctrl_fsm_o[52-:11] = (nmi_is_store_q ? cv32e40x_pkg_INT_CAUSE_LSU_STORE_FAULT : cv32e40x_pkg_INT_CAUSE_LSU_LOAD_FAULT);
+									ctrl_fsm_o[72] = 1'b0;
 									if (CLIC)
-										ctrl_fsm_o[160-:8] = mintstatus_i[31-:8];
+										ctrl_fsm_o[161-:8] = mintstatus_i[31-:8];
 									if (ex_wb_pipe_i[53])
 										pipe_pc_mux_ctrl = 2'd3;
 									else if (id_ex_pipe_i[42])
@@ -9100,29 +9105,29 @@ module icarus_top;
 									ctrl_fsm_o[15] = 1'b1;
 									ctrl_fsm_o[14] = 1'b1;
 									ctrl_fsm_o[13] = 1'b1;
-									ctrl_fsm_o[198] = 1'b1;
+									ctrl_fsm_o[199] = 1'b1;
 									exc_cause = {1'b0, irq_id_ctrl_i};
-									ctrl_fsm_o[171] = 1'b1;
-									ctrl_fsm_o[170-:10] = irq_id_ctrl_i;
+									ctrl_fsm_o[172] = 1'b1;
+									ctrl_fsm_o[171-:10] = irq_id_ctrl_i;
 									ctrl_fsm_o[38] = 1'b1;
-									ctrl_fsm_o[72] = 1'b1;
-									ctrl_fsm_o[71] = 1'b0;
+									ctrl_fsm_o[73] = 1'b1;
+									ctrl_fsm_o[72] = 1'b0;
 									if (CLIC) begin
-										ctrl_fsm_o[51-:11] = {1'b0, irq_id_ctrl_i};
-										ctrl_fsm_o[160-:8] = irq_clic_level_i;
-										ctrl_fsm_o[152-:2] = irq_clic_priv_i;
-										ctrl_fsm_o[150] = irq_clic_shv_i;
+										ctrl_fsm_o[52-:11] = {1'b0, irq_id_ctrl_i};
+										ctrl_fsm_o[161-:8] = irq_clic_level_i;
+										ctrl_fsm_o[153-:2] = irq_clic_priv_i;
+										ctrl_fsm_o[151] = irq_clic_shv_i;
 										if (irq_clic_shv_i) begin
-											ctrl_fsm_o[195-:4] = 4'b1101;
+											ctrl_fsm_o[196-:4] = 4'b1101;
 											clic_ptr_in_progress_id_set = 1'b1;
-											ctrl_fsm_o[197] = 1'b1;
+											ctrl_fsm_o[198] = 1'b1;
 										end
 										else
-											ctrl_fsm_o[195-:4] = 4'b1001;
+											ctrl_fsm_o[196-:4] = 4'b1001;
 									end
 									else begin
-										ctrl_fsm_o[195-:4] = 4'b1001;
-										ctrl_fsm_o[51-:11] = {1'b0, irq_id_ctrl_i};
+										ctrl_fsm_o[196-:4] = 4'b1001;
+										ctrl_fsm_o[52-:11] = {1'b0, irq_id_ctrl_i};
 									end
 									if (ex_wb_pipe_i[53])
 										pipe_pc_mux_ctrl = 2'd3;
@@ -9147,16 +9152,16 @@ module icarus_top;
 										ctrl_fsm_o[15] = 1'b1;
 										ctrl_fsm_o[14] = 1'b1;
 										ctrl_fsm_o[13] = 1'b0;
-										ctrl_fsm_o[198] = 1'b1;
-										ctrl_fsm_o[195-:4] = (debug_mode_q ? 4'b1011 : 4'b1000);
+										ctrl_fsm_o[199] = 1'b1;
+										ctrl_fsm_o[196-:4] = (debug_mode_q ? 4'b1011 : 4'b1000);
 										pipe_pc_mux_ctrl = 2'd3;
 										ctrl_fsm_o[38] = !debug_mode_q;
-										ctrl_fsm_o[51-:11] = exception_cause_wb;
-										ctrl_fsm_o[71] = clic_ptr_in_wb || mret_ptr_in_wb;
+										ctrl_fsm_o[52-:11] = exception_cause_wb;
+										ctrl_fsm_o[72] = clic_ptr_in_wb || mret_ptr_in_wb;
 									end
 									else if (wfi_in_wb || wfe_in_wb) begin
 										ctrl_fsm_o[18] = 1'b1;
-										ctrl_fsm_o[199] = 1'b0;
+										ctrl_fsm_o[200] = 1'b0;
 										ctrl_fsm_ns = 2'd2;
 									end
 									else if (fencei_in_wb || fence_in_wb) begin
@@ -9177,8 +9182,8 @@ module icarus_top;
 												pipe_pc_mux_ctrl = 2'd1;
 											else
 												pipe_pc_mux_ctrl = 2'd0;
-											ctrl_fsm_o[198] = 1'b1;
-											ctrl_fsm_o[195-:4] = 4'b0110;
+											ctrl_fsm_o[199] = 1'b1;
+											ctrl_fsm_o[196-:4] = 4'b0110;
 											fence_req_set = 1'b0;
 											fence_req_clr = 1'b1;
 										end
@@ -9187,8 +9192,8 @@ module icarus_top;
 										ctrl_fsm_o[16] = 1'b1;
 										ctrl_fsm_o[15] = 1'b1;
 										ctrl_fsm_o[14] = 1'b1;
-										ctrl_fsm_o[195-:4] = 4'b0010;
-										ctrl_fsm_o[198] = 1'b1;
+										ctrl_fsm_o[196-:4] = 4'b0010;
+										ctrl_fsm_o[199] = 1'b1;
 										ctrl_fsm_o[39] = 1'b1;
 										single_step_halt_if_n = 1'b0;
 										debug_mode_n = 1'b0;
@@ -9209,44 +9214,44 @@ module icarus_top;
 											pipe_pc_mux_ctrl = 2'd1;
 										else
 											pipe_pc_mux_ctrl = 2'd0;
-										ctrl_fsm_o[198] = 1'b1;
-										ctrl_fsm_o[195-:4] = 4'b0110;
+										ctrl_fsm_o[199] = 1'b1;
+										ctrl_fsm_o[196-:4] = 4'b0110;
 									end
 									else if (branch_taken_ex) begin
 										ctrl_fsm_o[16] = 1'b1;
 										ctrl_fsm_o[15] = 1'b1;
-										ctrl_fsm_o[195-:4] = 4'b0101;
-										ctrl_fsm_o[198] = 1'b1;
+										ctrl_fsm_o[196-:4] = 4'b0101;
+										ctrl_fsm_o[199] = 1'b1;
 										branch_taken_n = 1'b1;
 									end
 									else if (jump_taken_id) begin
 										ctrl_fsm_o[16] = 1'b1;
 										if (sys_mret_id) begin
 											if (mcause_i[30]) begin
+												ctrl_fsm_o[199] = 1'b1;
 												ctrl_fsm_o[198] = 1'b1;
-												ctrl_fsm_o[197] = 1'b1;
-												ctrl_fsm_o[195-:4] = 4'b0001;
+												ctrl_fsm_o[196-:4] = 4'b0001;
 												branch_taken_n = 1'b1;
 												single_step_halt_if_n = 1'b0;
 											end
 											else begin
-												ctrl_fsm_o[195-:4] = 4'b0001;
-												ctrl_fsm_o[198] = 1'b1;
+												ctrl_fsm_o[196-:4] = 4'b0001;
+												ctrl_fsm_o[199] = 1'b1;
 												branch_taken_n = 1'b1;
 											end
 										end
 										else begin
-											ctrl_fsm_o[195-:4] = (if_id_pipe_i[151] && !if_id_pipe_i[1] ? 4'b1111 : (if_id_pipe_i[151] && if_id_pipe_i[1] ? 4'b1110 : 4'b0100));
-											ctrl_fsm_o[198] = 1'b1;
-											ctrl_fsm_o[196] = if_id_pipe_i[151] && !if_id_pipe_i[1];
+											ctrl_fsm_o[196-:4] = (if_id_pipe_i[151] && !if_id_pipe_i[1] ? 4'b1111 : (if_id_pipe_i[151] && if_id_pipe_i[1] ? 4'b1110 : 4'b0100));
+											ctrl_fsm_o[199] = 1'b1;
+											ctrl_fsm_o[197] = if_id_pipe_i[151] && !if_id_pipe_i[1];
 											branch_taken_n = 1'b1;
 										end
 									end
 									else if (clic_ptr_in_id || mret_ptr_in_id) begin
 										if (!(if_id_pipe_i[157] || (if_id_pipe_i[156-:2] != 2'h0))) begin
 											if (!branch_taken_q) begin
-												ctrl_fsm_o[198] = 1'b1;
-												ctrl_fsm_o[195-:4] = 4'b1110;
+												ctrl_fsm_o[199] = 1'b1;
+												ctrl_fsm_o[196-:4] = 4'b1110;
 												ctrl_fsm_o[16] = 1'b1;
 												branch_taken_n = 1'b1;
 											end
@@ -9255,6 +9260,8 @@ module icarus_top;
 									if ((clic_ptr_in_id && id_valid_i) && ex_ready_i)
 										clic_ptr_in_progress_id_clear = 1'b1;
 									if ((mret_in_wb && !ctrl_fsm_o[13]) && !ctrl_fsm_o[18])
+										ctrl_fsm_o[41] = !debug_mode_q;
+									if (((mret_ptr_in_wb && !ctrl_fsm_o[13]) && !ctrl_fsm_o[18]) && !exception_in_wb)
 										ctrl_fsm_o[40] = !debug_mode_q;
 								end
 								if (pending_single_step || etrigger_in_wb) begin
@@ -9268,26 +9275,26 @@ module icarus_top;
 								end
 							end
 							2'd2: begin
+								ctrl_fsm_o[201] = 1'b0;
 								ctrl_fsm_o[200] = 1'b0;
-								ctrl_fsm_o[199] = 1'b0;
 								ctrl_fsm_o[17] = 1'b1;
-								if (ctrl_fsm_o[105]) begin
+								if (ctrl_fsm_o[106]) begin
 									ctrl_fsm_ns = 2'd1;
-									ctrl_fsm_o[200] = 1'b1;
+									ctrl_fsm_o[201] = 1'b1;
 									ctrl_fsm_o[20] = 1'b1;
 									ctrl_fsm_o[17] = 1'b0;
 								end
 							end
 							2'd3: begin
-								ctrl_fsm_o[149] = 1'b1;
+								ctrl_fsm_o[150] = 1'b1;
 								single_step_halt_if_n = 1'b0;
-								ctrl_fsm_o[198] = 1'b1;
-								ctrl_fsm_o[195-:4] = 4'b1010;
+								ctrl_fsm_o[199] = 1'b1;
+								ctrl_fsm_o[196-:4] = 4'b1010;
 								ctrl_fsm_o[38] = !(ebreak_in_wb && debug_mode_q);
-								ctrl_fsm_o[143] = 1'b1;
+								ctrl_fsm_o[144] = 1'b1;
 								if (debug_cause_q == cv32e40x_pkg_DBG_CAUSE_TRIGGER) begin
-									ctrl_fsm_o[110] = 1'b1;
-									ctrl_fsm_o[142-:32] = ex_wb_pipe_i[157-:32] | wpt_match_wb_i;
+									ctrl_fsm_o[111] = 1'b1;
+									ctrl_fsm_o[143-:32] = ex_wb_pipe_i[157-:32] | wpt_match_wb_i;
 								end
 								if (debug_cause_q != cv32e40x_pkg_DBG_CAUSE_STEP) begin
 									ctrl_fsm_o[16] = 1'b1;
@@ -9314,21 +9321,21 @@ module icarus_top;
 								ctrl_fsm_ns = 2'd1;
 							end
 							default: begin
-								ctrl_fsm_o[199] = 1'b0;
+								ctrl_fsm_o[200] = 1'b0;
 								ctrl_fsm_ns = 2'd0;
 							end
 						endcase
-						if (((!ctrl_fsm_o[147] && dcsr_i[2]) && !single_step_halt_if_q) && ((if_valid_i && id_ready_i) && (last_op_if_i || abort_op_if_i)))
+						if (((!ctrl_fsm_o[148] && dcsr_i[2]) && !single_step_halt_if_q) && ((if_valid_i && id_ready_i) && (last_op_if_i || abort_op_if_i)))
 							single_step_halt_if_n = 1'b1;
 						if ((branch_taken_q && if_valid_i) && id_ready_i)
 							branch_taken_n = 1'b0;
 					end
-					wire [1:1] sv2v_tmp_7571D;
-					assign sv2v_tmp_7571D = ((pending_nmi || irq_wu_ctrl_i) || pending_async_debug) || (wfe_in_wb && wu_wfe_i);
-					always @(*) ctrl_fsm_o[105] = sv2v_tmp_7571D;
-					wire [1:1] sv2v_tmp_A95F4;
-					assign sv2v_tmp_A95F4 = debug_mode_q || dcsr_i[2];
-					always @(*) ctrl_fsm_o[109] = sv2v_tmp_A95F4;
+					wire [1:1] sv2v_tmp_28E9E;
+					assign sv2v_tmp_28E9E = ((pending_nmi || irq_wu_ctrl_i) || pending_async_debug) || (wfe_in_wb && wu_wfe_i);
+					always @(*) ctrl_fsm_o[106] = sv2v_tmp_28E9E;
+					wire [1:1] sv2v_tmp_F6D2C;
+					assign sv2v_tmp_F6D2C = debug_mode_q || dcsr_i[2];
+					always @(*) ctrl_fsm_o[110] = sv2v_tmp_F6D2C;
 					always @(posedge clk or negedge rst_n)
 						if (rst_n == 1'b0) begin
 							ctrl_fsm_cs <= 2'd0;
@@ -9340,12 +9347,12 @@ module icarus_top;
 							debug_mode_q <= debug_mode_n;
 							debug_cause_q <= debug_cause_n;
 						end
-					wire [1:1] sv2v_tmp_2291F;
-					assign sv2v_tmp_2291F = debug_mode_n;
-					always @(*) ctrl_fsm_o[148] = sv2v_tmp_2291F;
-					wire [1:1] sv2v_tmp_3B68F;
-					assign sv2v_tmp_3B68F = debug_mode_q;
-					always @(*) ctrl_fsm_o[147] = sv2v_tmp_3B68F;
+					wire [1:1] sv2v_tmp_68DBE;
+					assign sv2v_tmp_68DBE = debug_mode_n;
+					always @(*) ctrl_fsm_o[149] = sv2v_tmp_68DBE;
+					wire [1:1] sv2v_tmp_F6860;
+					assign sv2v_tmp_F6860 = debug_mode_q;
+					always @(*) ctrl_fsm_o[148] = sv2v_tmp_F6860;
 					always @(posedge clk or negedge rst_n)
 						if (rst_n == 1'b0) begin
 							nmi_pending_q <= 1'b0;
@@ -9355,7 +9362,7 @@ module icarus_top;
 							nmi_pending_q <= 1'b1;
 							nmi_is_store_q <= lsu_err_wb_i[0];
 						end
-						else if (ctrl_fsm_o[198] && (ctrl_fsm_o[195-:4] == 4'b1100))
+						else if (ctrl_fsm_o[199] && (ctrl_fsm_o[196-:4] == 4'b1100))
 							nmi_pending_q <= 1'b0;
 					always @(posedge clk or negedge rst_n)
 						if (rst_n == 1'b0) begin
@@ -9464,17 +9471,17 @@ module icarus_top;
 						endcase
 					end
 					localparam cv32e40x_pkg_HAVERESET_INDEX = 0;
-					wire [1:1] sv2v_tmp_E6245;
-					assign sv2v_tmp_E6245 = debug_fsm_cs[cv32e40x_pkg_HAVERESET_INDEX];
-					always @(*) ctrl_fsm_o[108] = sv2v_tmp_E6245;
+					wire [1:1] sv2v_tmp_42304;
+					assign sv2v_tmp_42304 = debug_fsm_cs[cv32e40x_pkg_HAVERESET_INDEX];
+					always @(*) ctrl_fsm_o[109] = sv2v_tmp_42304;
 					localparam cv32e40x_pkg_RUNNING_INDEX = 1;
-					wire [1:1] sv2v_tmp_478F4;
-					assign sv2v_tmp_478F4 = debug_fsm_cs[cv32e40x_pkg_RUNNING_INDEX];
-					always @(*) ctrl_fsm_o[107] = sv2v_tmp_478F4;
+					wire [1:1] sv2v_tmp_AA05B;
+					assign sv2v_tmp_AA05B = debug_fsm_cs[cv32e40x_pkg_RUNNING_INDEX];
+					always @(*) ctrl_fsm_o[108] = sv2v_tmp_AA05B;
 					localparam cv32e40x_pkg_HALTED_INDEX = 2;
-					wire [1:1] sv2v_tmp_FD7E1;
-					assign sv2v_tmp_FD7E1 = debug_fsm_cs[cv32e40x_pkg_HALTED_INDEX];
-					always @(*) ctrl_fsm_o[106] = sv2v_tmp_FD7E1;
+					wire [1:1] sv2v_tmp_A4F50;
+					assign sv2v_tmp_A4F50 = debug_fsm_cs[cv32e40x_pkg_HALTED_INDEX];
+					always @(*) ctrl_fsm_o[107] = sv2v_tmp_A4F50;
 					if (X_EXT) begin : x_ext
 						reg commit_valid_q;
 						reg commit_kill_q;
