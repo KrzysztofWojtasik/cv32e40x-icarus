@@ -39,7 +39,7 @@ jobs:
           echo 'changed=true' >> "$GITHUB_OUTPUT"
       - name: Build new candidate and run Icarus smoke test
         if: steps.candidate.outputs.changed == 'true'
-        run: bash scripts/build.sh
+        run: bash scripts/build_xif.sh
       - name: Open update pull request after successful test
         if: steps.candidate.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@v8
@@ -50,8 +50,9 @@ jobs:
           title: 'Update CV32E40X for Icarus (${{ steps.candidate.outputs.tag }})'
           body: |
             Candidate upstream release: ${{ steps.candidate.outputs.tag }}
-            sv2v conversion, Icarus elaboration and 5+7 smoke test passed.
+            sv2v conversion, Icarus elaboration, baseline and custom-0 XIF tests passed.
             Review upstream changes and XIF compatibility before merging.
           add-paths: |
             upstream.ref
             rtl/cv32e40x_icarus_smoke.v
+            rtl/cv32e40x_icarus_xif.v
