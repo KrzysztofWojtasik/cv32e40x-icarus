@@ -6559,7 +6559,7 @@ module icarus_top;
 				end
 				else begin
 					$display("FAIL: nieoczekiwany zapis");
-					$display("Fatal [%0t] /home/runner/work/cv32e40x-icarus/cv32e40x-icarus/tb/icarus_top.sv:64:21 - icarus_top.<unnamed_block>.<unnamed_block>.<unnamed_block>.<unnamed_block>", $time);
+					$display("Fatal [%0t] tb/icarus_top.sv:64:21 - icarus_top.<unnamed_block>.<unnamed_block>.<unnamed_block>.<unnamed_block>", $time);
 					$finish(1);
 				end
 			end
@@ -9776,7 +9776,7 @@ module icarus_top;
 		repeat (500) @(posedge clk)
 			;
 		$display("TIMEOUT: procesor nie zakonczyl testu");
-		$display("Fatal [%0t] /home/runner/work/cv32e40x-icarus/cv32e40x-icarus/tb/icarus_top.sv:128:9 - icarus_top.<unnamed_block>.<unnamed_block>", $time);
+		$display("Fatal [%0t] tb/icarus_top.sv:128:9 - icarus_top.<unnamed_block>.<unnamed_block>", $time);
 		$finish(1);
 	end
 endmodule

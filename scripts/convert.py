@@ -33,3 +33,18 @@ OUT.parent.mkdir(exist_ok=True)
 with OUT.open('w') as stream:
     subprocess.run(cmd, check=True, stdout=stream)
 print(f'Converted {len(files)} source files -> {OUT}')
+# Normalizacja sciezek zapisanych przez sv2v
+from pathlib import Path
+import re
+
+output = Path("rtl/cv32e40x_icarus_smoke.v")
+
+s = output.read_text()
+
+s = re.sub(
+    r"/home/[^\"\n]+/tb/icarus_top\.sv",
+    "tb/icarus_top.sv",
+    s
+)
+
+output.write_text(s)
