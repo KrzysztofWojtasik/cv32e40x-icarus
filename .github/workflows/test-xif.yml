@@ -1,0 +1,18 @@
+name: Icarus XIF-enabled smoke test
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  xif:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: bash scripts/install-tools.sh
+      - name: Build XIF-enabled wrapper and execute test
+        run: bash scripts/build_xif.sh
+      - name: Check generated XIF Verilog is reproducible
+        run: git diff --exit-code -- rtl/cv32e40x_icarus_xif.v
